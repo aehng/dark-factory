@@ -1,0 +1,25 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate specs
+        run: python factory/check_specs.py specs
+      - name: Factory tests
+        run: python -m unittest discover -s factory/tests -v
+      - name: Product tests
+        run: |
+          # Replace with your project's test command once it has code.
+          if [ -d tests ]; then python -B -m unittest discover -s tests -v; else echo "no product tests yet"; fi

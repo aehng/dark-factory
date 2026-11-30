@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+node_modules/
+.venv/
+# The worktree pool lives at <repo-name>-worktrees/ inside the repo.
+*-worktrees/
+# Holdout scenarios stay local so builder worktrees never contain them.
+holdout/*
+!holdout/README.md
+!holdout/_template.md
+!holdout/_archive/
+holdout/_archive/*
+!holdout/_archive/.gitkeep
