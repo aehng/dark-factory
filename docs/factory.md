@@ -54,3 +54,8 @@ Pool worktrees live inside the repo folder at `<repo-name>-worktrees/wt-N` (giti
 - A spec can be wrong about an external API. Any spec statement about an external service's response shape must be checked against its docs before the spec is marked ready, and builders must flag doubts in their report. Stubbed tests only prove the code matches your assumptions, not the real API.
 - Evaluators find real issues beyond the verdicts, and fixing them in-pipeline works: two rounds took one project from 6 to 0 real defects. Cosmetic notes are recorded but do not start another round.
 - Spec sections over about 25 acceptance bullets still work but give evaluators a lot to cover.
+
+## Codex builder and critic (optional)
+- **Builder:** `python factory/codex_build.py <spec> <worktree> [--model gpt-6.1-terra] [--effort medium]` builds one spec with the Codex CLI in a pooled worktree, using the factory-builder rules as its prompt. Only gpt-6 or newer models are allowed. On Windows the helper runs `danger-full-access` because Codex's workspace-write sandbox cannot write or run python there; keep it inside pooled worktrees and check its log with `holdout_reads()` for any mention of `holdout/`.
+- **Critic:** one shared prompt in `factory/critic-prompt.md` for both the Haiku `spec-critic` subagent and an optional Codex critic (`codex exec -m gpt-6-luna -c model_reasoning_effort=high --sandbox read-only`).
+- **Split and usage:** see AGENTS.md "Worker roles and delegation". Read Codex usage by sending `initialize`, `initialized` and `account/rateLimits/read` to `codex app-server` over stdin.

@@ -25,7 +25,28 @@ Details and ops checklist: `docs/factory.md`. Design rationale: `docs/design.md`
 - Do not invent a stack the spec did not choose.
 - Never commit secrets.
 
+## Worker roles and delegation 
+The owner's standing rules for who does what.
+
+**Claude models.** Nothing runs on Opus: it burns the Claude quota too fast. The default is Sonnet at medium effort, for the orchestrating session and for any subagent that is not named below. Specs: `spec-writer` on Sonnet. Spec critic: one shared prompt for both critics, kept in `factory/critic-prompt.md` (the owner's own critic instructions from a Codex agent config such as `~/.codex/agents/luna-low-critic.toml`, copied unchanged, plus the task line "Judge `specs/<slug>.md` for whether a builder could implement it exactly with checkable acceptance, stdlib only, safe unattended. Block only on real defects. Write `VERDICT: READY` or `VERDICT: NOT READY` plus numbered blockers to a verdict file."). Haiku at high effort is the normal critic and gets that file's text at the top of its prompt. A Codex critic is optional and run only when needed (not on every spec): `codex exec -m gpt-6-luna -c model_reasoning_effort=high --sandbox read-only` with the same prompt. The Codex critic is `gpt-6-luna` at high effort everywhere ; until `~/.codex/agents/luna-low-critic.toml` itself is changed from `low` to `high`, pass `-c model_reasoning_effort=high` as shown. Terra is the alternative; gpt-6.x only. `PASS` reads as `VERDICT: READY`, listed concerns are the numbered blockers, `REVIEW FAILED` is not ready. Critics read and never edit. The loop with the spec-writer runs until READY. Evaluators: Haiku at high effort (1 run per scenario, 3 only on a first-run fail). The orchestrator routes spec fixes through the spec-writer; it does not hand-edit specs.
+
+**Codex is an extension of Claude's quota, not a separate trial.** It is as capable as Claude, so delegate on the shape of the work, not on trust. The split of build work is a loose target of about 60% Codex and 40% Claude, a guide and not a quota; what matters is the cut:
+- **Codex takes self-contained pieces with clear acceptance checks**: a module, an adapter, a test suite, a spec whose acceptance is all in the spec.
+- **Claude (Sonnet, medium, never Opus) takes context-heavy or judgment-heavy pieces**: integration and the glue between pieces, cross-file refactors, tricky bugs, anything that leans on a long conversation.
+- **Codex defaults to `gpt-6.1-terra` at medium effort.** Only gpt-6.x models, never 5.x. Raise the model (`gpt-6.2-sol`) or effort per task when a piece is large or hard. Never ultra.
+- **AGY (Gemini Flash, highest thinking) takes only easy, low-risk work** (docs, simple fixes, test scaffolding) and sits outside the split. Never auth, data, migrations or deploys.
+- **Cheap first** for read-only or mechanical tasks (searching, reading, formatting): use the cheapest worker that can do it.
+
+**Steer by real usage, not a task tally.** Before delegating a batch of build work, read both quotas and send work to the one with more room:
+- **Claude:** the usage card in the app (5-hour window, weekly window), or the `get_usage` session tool. Watch the 5-hour percent: near 100 means pause Claude pieces until it resets.
+- **Codex:** `codex` has no one-line usage command. Ask its app server: send `initialize`, an `initialized` notification, then `account/rateLimits/read` to `codex app-server` over stdin, and read `primary` (5-hour) and `secondary` (weekly) `usedPercent` and `resetsAt` (Unix seconds). Also read `spendControlReached`: when it is true the account's spend cap is reached and Codex jobs will fail even if the percentages are low. In the interactive CLI `/status` shows the same numbers.
+- **If Codex is capped, queue its pieces until the reset.** Claude absorbs them only if work is blocked, and asks the human first.
+
+**Review and gates.** Claude reviews Codex output before merge. CI (`checks`), the unit tests and the holdout evaluators stay the gate; the worker that built a piece is never the only judge of it.
+
+**Failures.** One retry on a worker. After that, switch worker or ask the human. Never loop.
+
 ## Cost rules
 - Max 3 build attempts per spec.
-- Spec writer: Sonnet. Builder: Haiku. Evaluators: Haiku at high effort, 1 run per scenario, 3 only on a first-run fail. Fix-up findings are batched, max 2 rounds, rechecks touch only affected scenarios.
+- Model assignments are in "Worker roles and delegation" above. Fix-up findings are batched, max 2 rounds, rechecks touch only affected scenarios.
 - Worktrees are reused, never accumulated: pool of at most 3.
