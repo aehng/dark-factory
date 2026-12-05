@@ -4,7 +4,7 @@ One prompt for every critic, Haiku or Codex. The text under the line is the owne
 
 Task line (verbatim): "Judge `specs/<slug>.md` for whether a builder could implement it exactly with checkable acceptance, stdlib only, safe unattended. Block only on real defects. Write `VERDICT: READY` or `VERDICT: NOT READY` plus numbered blockers to a verdict file."
 
-Codex critic: `gpt-6-luna` at high effort The original config file says `low`, so pass `-c model_reasoning_effort=high`.
+Codex critic: Luna (`gpt-6-luna`), always available, thinking level high up to ultra or max as the review needs. The original config file says `low`, so pass `-c model_reasoning_effort=high` (or higher) explicitly.
 
 Mapping: the critic's `PASS` means `VERDICT: READY`; concerns it lists are the numbered blockers; `REVIEW FAILED` means the review did not finish and the spec is not ready.
 
