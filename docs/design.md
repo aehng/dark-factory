@@ -9,7 +9,7 @@ Set a repo up as a software factory so that specs go in and tested, merged code 
 3. Dark factory: specs in, merged code out, quality gated by holdout scenarios judged by a separate LLM evaluator.
 4. DORA / trunk-based CI/CD baseline: CI, tests, small PRs, trunk-based.
 
-Chosen: 3, building on 1 and 4. Builders and evaluators run on small, cheap models (Haiku) to keep cost low.
+Chosen: 3, building on 1 and 4. Claude orchestrates; Codex (Luna by default) does most of the building, with Claude builders and evaluators on small, cheap models (Haiku) for the rest, to keep cost low.
 
 ## Goals
 - Specs in `specs/`, plain English, versioned.
@@ -33,4 +33,4 @@ The main documented risk of a dark factory is evaluator accuracy: LLM judgments 
 - `AGENTS.md` with progressive-disclosure docs.
 
 ## Hosting
-No API key. The factory runs as Claude Code subagents (`/factory`); GitHub Actions only runs spec validation and tests.
+No API key. The factory runs from Claude Code (`/factory` orchestrates; Codex sessions build); GitHub Actions only runs spec validation and tests.
