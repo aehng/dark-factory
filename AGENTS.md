@@ -46,6 +46,33 @@ The owner's standing rules for who does what.
 
 **Failures.** One retry on a worker. After that, switch worker or ask the human. Never loop.
 
+## Quota strategy and routing rules (for the orchestrator)
+The point of the split: consume Codex quota first and conserve Claude quota for orchestration. The target balance is that Codex runs out just before Claude does, so neither meter is wasted at reset. Claude holds the durable context (repo state, the plan, the conversation with the human) and never outsources the accept/reject decision; workers return conclusions and evidence, not file dumps, so the orchestrator's context stays clean.
+
+**Routing table.** Classify each piece by how much judgment it needs, then route to the first capable worker in its chain, preferring Codex quota over Claude quota whenever both can do it:
+
+| Task type | First choice | Fallback |
+|---|---|---|
+| Orchestration, planning, accept/reject, merge calls | Claude (Sonnet, medium) | none: pause and report, never delegate judgment |
+| Spec writing, in-depth | Terra 6.1 (`gpt-6.1-terra`) | `spec-writer` (Sonnet) |
+| Spec writing, routine | `spec-writer` (Sonnet) | Terra 6.1 |
+| Spec critique | Luna (`gpt-6-luna`, high to ultra/max) | Haiku critic (high effort) in-session |
+| Implementation, spec builds | Codex Luna (high to ultra/max) | Terra 6.1 or `gpt-6.2-sol` for large or hard pieces; Claude `factory-builder` (Haiku) only for context-heavy pieces, or when Codex is capped and work is blocked (ask the human first) |
+| Testing and holdout evaluation | Luna | Terra 6.1 when a test needs deeper thinking; Haiku (high) in-session |
+| Integration, glue, cross-file refactors, tricky bugs | Claude (Sonnet, medium) | Luna at ultra/max with a tight brief |
+| Boilerplate, docs, simple fixes, test scaffolding | AGY (optional, as provided in plans) | Luna |
+| Read-only or mechanical (search, read, format) | cheapest capable worker (AGY or Haiku) | never spend the orchestrator's own context on file dumps |
+
+**When Claude may code directly.** Only three cases: (1) glue or integration between delegated pieces; (2) a fix smaller than the cost of writing a brief for it; (3) judgment-heavy debugging that leans on the conversation context. Everything else with a spec or clear acceptance criteria goes to Codex first.
+
+**Escalation.** A quota or spend-cap response is not a failure: move to the next worker in the chain with the same brief. A transient error gets one bounded retry. A quality failure gets one retry on the same worker, then a step up (higher effort, then a stronger model, then Claude), then the human. Never loop.
+
+**Delegation briefs.** A worker sees only its brief, not the conversation, so every brief stands alone and carries: the goal; the exact deliverable; checkable acceptance criteria; the files or paths it needs (paths, not pasted dumps); constraints (worktree path, branch, never read `holdout/`, stdlib only where the spec says so); and the report format (what changed, test output, evidence per acceptance criterion). No brief, no delegation.
+
+**Parallel work.** Independent pieces run in parallel, one pooled worktree each (pool of at most 3). Landings are serial: one piece at a time, each gated by the full test suite and the holdout gate before the next lands. PC CLI workers run visibly, not headless, so the human can watch the session live.
+
+**Steering by quota.** Read both quotas before a batch (see "Steer by real usage" above) and keep sending Codex-shaped work to Codex until its window is the tighter one. If Codex is capped, queue its pieces until the reset; Claude absorbs them only if work is blocked, and asks the human first. Report the models and effort that ran with every completion, so routing thresholds can be tuned over time.
+
 ## Cost rules
 - Max 3 build attempts per spec.
 - Model assignments are in "Worker roles and delegation" above. Fix-up findings are batched, max 2 rounds, rechecks touch only affected scenarios.
