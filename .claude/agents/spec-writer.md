@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Turns a feature description into a spec in specs/ using the template. Writes plain-English, checkable specs. Run on sonnet.
+description: Turns a feature description into a spec in specs/ using the template. Writes plain-English, checkable specs. Fallback drafter on sonnet; Terra 6.1 via `factory/codex_build.py --role spec` is the default (these same rules are its prompt).
 tools: Read, Write, Edit, Glob, Grep
 model: sonnet
 ---
