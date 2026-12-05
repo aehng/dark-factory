@@ -1,12 +1,12 @@
 # Factory operations
 
-Runs entirely inside Claude Code using subagents. No API key, no GitHub Actions agent jobs.
+Claude Code orchestrates; Codex sessions do most of the coding (about 70/30). No API key, no GitHub Actions agent jobs.
 
 ## Pipeline, start to finish
 1. **Research options first.** For any new feature, research the options and present them with pros and cons. The human picks. Skipped only when the human supplies a clear spec.
-2. **Spec.** The `spec-writer` (Sonnet) drafts `specs/<slug>.md` from the chosen approach. The human, or the orchestrator when the human has delegated, sets `Status: ready`.
-3. **Build.** `/factory` gives the `factory-builder` (Haiku) a pooled worktree. It builds with tests and runs the result itself.
-4. **Verify.** The orchestrator re-runs the tests. Evaluators (Haiku, high) read and run the built code against each hidden holdout scenario: 1 run, escalated to 3 only when it fails. `factory/gate.py` applies 2 of 3 on escalated scenarios and 90% of scenarios.
+2. **Spec.** The `spec-writer` (Terra 6.1 for in-depth specs, Sonnet otherwise) drafts `specs/<slug>.md` from the chosen approach. The human, or the orchestrator when the human has delegated, sets `Status: ready`.
+3. **Build.** `/factory` gives a builder a pooled worktree: Codex (Luna, via `factory/codex_build.py`) by default, the Claude `factory-builder` (Haiku) for context-heavy pieces. It builds with tests and runs the result itself.
+4. **Verify.** The orchestrator re-runs the tests. Evaluators (Luna by default; Haiku, high, in-session) read and run the built code against each hidden holdout scenario: 1 run, escalated to 3 only when it fails. `factory/gate.py` applies 2 of 3 on escalated scenarios and 90% of scenarios.
 5. **Collect findings.** Real defects the evaluators report beyond the verdicts (crashes, leaks, partial files, spec contradictions) are gathered.
 6. **Fix and recheck.** Findings become one fix-up spec, built on the same branch, then rechecked: the affected scenarios plus new scenarios written for each fix. Max 2 rounds. Only crashes, data loss, key leaks and wrong results qualify; cosmetic notes go in the PR body. It is never offered to the human as optional, but after round 2 remaining defects go to the human.
 7. **Ship.** PR, CI (`checks`), then auto-merge when green. The spec is marked `built`.
@@ -15,9 +15,9 @@ Runs entirely inside Claude Code using subagents. No API key, no GitHub Actions 
 | Piece | File |
 |---|---|
 | Orchestrator (auto-merges when all gates pass) | `.claude/commands/factory.md` (`/factory`) |
-| Spec writer (Sonnet) | `.claude/agents/spec-writer.md` |
-| Builder (Haiku) | `.claude/agents/factory-builder.md` |
-| Evaluator (Haiku, high effort; reads and runs the real code) | `.claude/agents/holdout-evaluator.md` |
+| Spec writer (Terra 6.1 / Sonnet) | `.claude/agents/spec-writer.md` |
+| Builder (Codex/Luna default; Claude Haiku for context-heavy) | `factory/codex_build.py`, `.claude/agents/factory-builder.md` |
+| Evaluator (Luna / Haiku, high effort; reads and runs the real code) | `.claude/agents/holdout-evaluator.md` |
 | Worktree pool (reuse idle, max 3) | `factory/worktree.py` |
 | Gate arithmetic | `factory/gate.py` |
 | Spec validator + CI | `factory/check_specs.py`, `.github/workflows/ci.yml` |
@@ -55,7 +55,7 @@ Pool worktrees live inside the repo folder at `<repo-name>-worktrees/wt-N` (giti
 - Evaluators find real issues beyond the verdicts, and fixing them in-pipeline works: two rounds took one project from 6 to 0 real defects. Cosmetic notes are recorded but do not start another round.
 - Spec sections over about 25 acceptance bullets still work but give evaluators a lot to cover.
 
-## Codex builder and critic (optional)
-- **Builder:** `python factory/codex_build.py <spec> <worktree> [--model gpt-6.1-terra] [--effort medium]` builds one spec with the Codex CLI in a pooled worktree, using the factory-builder rules as its prompt. Only gpt-6 or newer models are allowed. On Windows the helper runs `danger-full-access` because Codex's workspace-write sandbox cannot write or run python there; keep it inside pooled worktrees and check its log with `holdout_reads()` for any mention of `holdout/`.
-- **Critic:** one shared prompt in `factory/critic-prompt.md` for both the Haiku `spec-critic` subagent and an optional Codex critic (`codex exec -m gpt-6-luna -c model_reasoning_effort=high --sandbox read-only`).
+## Codex builder and critic
+- **Builder:** `python factory/codex_build.py <spec> <worktree> [--model gpt-6-luna] [--effort high]` builds one spec with the Codex CLI in a pooled worktree, using the factory-builder rules as its prompt. Luna is always available, effort high up to ultra/max; Terra 6.1 (`gpt-6.1-terra`) for in-depth work. Only gpt-6 or newer models are allowed. On Windows the helper runs `danger-full-access` because Codex's workspace-write sandbox cannot write or run python there; keep it inside pooled worktrees and check its log with `holdout_reads()` for any mention of `holdout/`.
+- **Critic:** Luna is the critic. One shared prompt in `factory/critic-prompt.md` for the Codex critic (`codex exec -m gpt-6-luna -c model_reasoning_effort=high --sandbox read-only`, up to ultra/max as needed) and the Haiku `spec-critic` subagent. Luna is also the default for testing; Terra 6.1 when a test needs deeper thinking.
 - **Split and usage:** see AGENTS.md "Worker roles and delegation". Read Codex usage by sending `initialize`, `initialized` and `account/rateLimits/read` to `codex app-server` over stdin.
