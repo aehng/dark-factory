@@ -1,6 +1,6 @@
 # dark-factory
 
-A small, cheap "dark factory" for building software with Claude Code subagents: you write (or approve) a plain-English spec, and the factory builds it, tests it, judges it against hidden scenarios, and merges it when every gate passes. No API key and no CI agent jobs; it runs as subagents inside Claude Code.
+A small, cheap "dark factory" for building software: Claude orchestrates and Codex does most of the building (about 70/30). You write (or approve) a plain-English spec, and the factory builds it, tests it, judges it against hidden scenarios, and merges it when every gate passes. No API key and no CI agent jobs; it runs from Claude Code, with Codex sessions doing most of the coding.
 
 This repo is only the scaffolding. Copy it into a new project (or merge it into an existing one) and replace the product paragraph in `AGENTS.md`.
 
@@ -9,9 +9,10 @@ This repo is only the scaffolding. Copy it into a new project (or merge it into 
 |---|---|
 | `AGENTS.md` / `CLAUDE.md` | The rules every agent follows (workflow, orchestrator, builder, cost rules) |
 | `.claude/commands/factory.md` | `/factory specs/<slug>.md`: the orchestrator that runs the whole pipeline |
-| `.claude/agents/spec-writer.md` | Sonnet: turns a description into a checkable spec |
-| `.claude/agents/factory-builder.md` | Haiku: implements one spec in an isolated worktree, with tests and a real run-through |
-| `.claude/agents/holdout-evaluator.md` | Haiku (high effort): runs the built code against one hidden scenario, returns PASS/FAIL |
+| `.claude/agents/spec-writer.md` | Terra 6.1 / Sonnet: turns a description into a checkable spec |
+| `.claude/agents/factory-builder.md` | Claude builder (Haiku) for context-heavy pieces; most builds run on Codex (Luna) |
+| `factory/codex_build.py` | Codex builder (Luna default, high to ultra/max): builds one spec in a pooled worktree |
+| `.claude/agents/holdout-evaluator.md` | Luna / Haiku (high effort): runs the built code against one hidden scenario, returns PASS/FAIL |
 | `factory/worktree.py` | Pool of reusable git worktrees (max 3), so runs do not pile up checkouts |
 | `factory/gate.py` | The gate arithmetic: 2 of 3 on escalated scenarios, 90% of scenarios overall |
 | `factory/check_specs.py` | Spec validator (required sections, valid status), also run in CI |
