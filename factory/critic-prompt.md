@@ -2,7 +2,7 @@
 
 One prompt for every critic, Haiku or Codex. The text under the line is the owner's own `developer_instructions` from a Codex agent config (`~/.codex/agents/luna-low-critic.toml`), copied unchanged. Put it at the top of the critic's prompt, then the task line below it.
 
-Task line (verbatim): "Judge `specs/<slug>.md` for whether a builder could implement it exactly with checkable acceptance, stdlib only, safe unattended. Block only on real defects. Write `VERDICT: READY` or `VERDICT: NOT READY` plus numbered blockers to a verdict file."
+Task line (verbatim): "Judge `specs/<slug>.md` for whether a builder could implement it exactly with checkable acceptance, within the constraints the spec itself states, safe unattended. Block only on real defects. Write `VERDICT: READY` or `VERDICT: NOT READY` plus numbered blockers to a verdict file."
 
 Codex critic: Luna (`gpt-6-luna`), always available, thinking level high up to ultra or max as the review needs. The original config file says `low`, so pass `-c model_reasoning_effort=high` (or higher) explicitly.
 
