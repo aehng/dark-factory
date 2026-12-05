@@ -8,7 +8,9 @@ Sandbox: on Windows, Codex's workspace-write sandbox denies writes and denies ru
 python.exe even in the worktree (tested 2026-12-02), so this runs danger-full-access,
 the same mode as the user's own Codex config (user approved 2026-12-02). Nothing
 technically stops it reading the main checkout, so after each run check its log with
-holdout_reads(). Never uses a 5.x model. Prints the path of the file holding Codex's
+holdout_reads(). Never uses a 5.x model. Default model is Luna (gpt-6-luna), always
+available, effort high up to ultra/max; Terra 6.1 (gpt-6.1-terra) for in-depth work.
+Prints the path of the file holding Codex's
 final report; the full Codex log goes to <report dir>/log.txt.
 """
 import argparse
@@ -19,9 +21,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-DEFAULT_MODEL = "gpt-6.1-terra"
+DEFAULT_MODEL = "gpt-6-luna"
 DEFAULT_EFFORT = "high"
-ALLOWED_EFFORTS = ("low", "medium", "high", "xhigh")
+ALLOWED_EFFORTS = ("low", "medium", "high", "xhigh", "ultra", "max")
 
 
 class BuildError(Exception):
