@@ -46,6 +46,8 @@ The owner's standing rules for who does what.
 
 **Failures.** One retry on a worker. After that, switch worker or ask the human. Never loop.
 
+**When a full spec is skipped.** Still delegate build work to Codex whenever possible, to maximize Codex usage: default to Terra 6.1 (`gpt-6.1-terra`) at medium effort for builds, and Luna (`gpt-6-luna`) at high effort for critics and checks. Claude (Sonnet, medium, never Opus) handles only judgment, integration and review.
+
 ## Quota strategy and routing rules (for the orchestrator)
 The point of the split: consume Codex quota first and conserve Claude quota for orchestration. The target balance is that Codex runs out just before Claude does, so neither meter is wasted at reset. Claude holds the durable context (repo state, the plan, the conversation with the human) and never outsources the accept/reject decision; workers return conclusions and evidence, not file dumps, so the orchestrator's context stays clean.
 
